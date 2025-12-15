@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Codzienny raport metali: Złoto & Srebro</title>
+
+  <!-- Chart.js (lekka biblioteka wykresów przez CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0f1a2e;
+      --panel2:#0c1526;
+      --text:#e8eefc;
+      --muted:#a8b3cc;
+      --line:#21314f;
+      --good:#38d39f;
+      --bad:#ff6b7a;
+      --warn:#ffd166;
+      --shadow: 0 18px 60px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 20% 10%, #142447 0%, var(--bg) 55%) fixed;
+      color:var(--text);
+      line-height:1.35;
+    }
+
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      padding:24px 18px 40px;
+    }
+
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:18px;
+      padding:18px 18px 14px;
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      box-shadow: var(--shadow);
+    }
+
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      min-width: 260px;
+    }
+    .title h1{
+      margin:0;
+      font-size:18px;
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+    .title .sub{
+      margin:0;
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    .status{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-end;
+      gap:6px;
+      text-align:right;
+      max-width: 520px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      color: var(--muted);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .dot{
+      width:8px;height:8px;border-radius:50%;
+      background: var(--good);
+      box-shadow:0 0 0 4px rgba(56,211,159,.15);
+    }
+    .dot.warn{background:var(--warn); box-shadow:0 0 0 4px rgba(255,209,102,.15);}
+    .dot.bad{background:var(--bad); box-shadow:0 0 0 4px rgba(255,107,122,.15);}
+
+    .controls{
+      margin-top:14px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .group{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .segmented{
+      display:inline-flex;
+      border:1px solid var(--line);
+      border-radius:999px;
+      overflow:hidden;
+      background: rgba(255,255,255,.03);
+    }
+    .segmented button{
+      appearance:none;
+      border:0;
+      background:transparent;
+      color:var(--muted);
+      padding:8px 12px;
+      font-size:12px;
+      cursor:pointer;
+    }
+    .segmented button.active{
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+    }
+
+    button.btn{
+      appearance:none;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color:var(--text);
+      padding:9px 12px;
+      border-radius:12px;
+      font-size:12px;
+      cursor:pointer;
+      transition: transform .05s ease, background .15s ease;
+    }
+    button.btn:hover{background: rgba(255,255,255,.06);}
+    button.btn:active{transform: translateY(1px);}
+
+    .grid{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: 1.2fr 1.2fr .9fr;
+      gap:12px;
+    }
+
+    .card{
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      box-shadow: var(--shadow);
+      padding:16px;
+      min-height: 140px;
+    }
+    .card h2{
+      margin:0 0 10px;
+      font-size:13px;
+      font-weight:700;
+      letter-spacing:.3px;
+      color:var(--muted);
+      text-transform: uppercase;
+    }
+    .price{
+      font-size:28px;
+      font-weight:800;
+      margin:0;
+      letter-spacing:.2px;
+    }
+    .meta{
+      margin-top:8px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .delta{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      font-size:12px;
+      color:var(--text);
+    }
+    .delta.good{border-color: rgba(56,211,159,.35);}
+    .delta.bad{border-color: rgba(255,107,122,.35);}
+    .delta .sign{font-weight:700;}
+    .delta.good .sign{color:var(--good);}
+    .delta.bad .sign{color:var(--bad);}
+
+    .charts{
+      margin-top:12px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    .chart-card{
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      box-shadow: var(--shadow);
+      padding:14px 14px 10px;
+    }
+    .chart-card header{
+      box-shadow:none;
+      border:0;
+      background:transparent;
+      padding:0;
+      border-radius:0;
+      margin-bottom:8px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .chart-title{
+      font-size:13px;
+      color:var(--muted);
+      text-transform: uppercase;
+      letter-spacing:.3px;
+      font-weight:700;
+    }
+    canvas{width:100% !important; height:240px !important;}
+
+    .notes{
+      margin-top:12px;
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .notes h3{
+      margin:0 0 8px;
+      font-size:13px;
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:.3px;
+    }
+    .notes p{
+      margin:0;
+      color:var(--text);
+      font-size:13px;
+    }
+    .notes .small{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .banner{
+      margin-top:12px;
+      padding:12px 14px;
+      border-radius:14px;
+      border:1px solid rgba(255,209,102,.35);
+      background: rgba(255,209,102,.08);
+      color: var(--text);
+      display:none;
+    }
+    .banner strong{color:var(--warn);}
+
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr; }
+      .charts{grid-template-columns:1fr;}
+      .status{align-items:flex-start;text-align:left;}
+      header{flex-direction:column;}
+    }
+
+    /* Tryb wydruku */
+    @media print{
+      body{background:#fff; color:#000;}
+      .wrap{max-width:none; padding:0;}
+      header, .card, .chart-card, .notes{box-shadow:none; background:#fff; border:1px solid #ddd;}
+      .controls, .banner{display:none !important;}
+      .title .sub, .meta, .notes .small, .badge{color:#333;}
+      canvas{height:200px !important;}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Codzienny raport metali: Złoto &amp; Srebro</h1>
+        <p class="sub" id="headerSub">Ładowanie…</p>
+      </div>
+
+      <div class="status">
+        <div class="badge">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Inicjalizacja…</span>
+        </div>
+        <div class="badge">
+          ⏱️ Następne odświeżenie (automatyczne): <span id="nextRefresh">—</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="group">
+        <div class="segmented" title="Waluta">
+          <button id="curUSD" class="active" type="button">USD</button>
+          <button id="curPLN" type="button">PLN</button>
+        </div>
+
+        <div class="segmented" title="Zakres czasu">
+          <button class="range active" data-range="1D" type="button">1D</button>
+          <button class="range" data-range="1W" type="button">1W</button>
+          <button class="range" data-range="1M" type="button">1M</button>
+          <button class="range" data-range="1Y" type="button">1Y</button>
+          <button class="range" data-range="MAX" type="button">MAX</button>
+        </div>
+
+        <button class="btn" id="refreshBtn" type="button">Odśwież dane</button>
+      </div>
+
+      <div class="group">
+        <button class="btn" id="exportJsonBtn" type="button">Eksport JSON</button>
+        <button class="btn" id="exportCsvBtn" type="button">Eksport CSV</button>
+        <button class="btn" id="printBtn" type="button">Drukuj</button>
+      </div>
+    </div>
+
+    <div class="banner" id="demoBanner">
+      <strong>Tryb demonstracyjny:</strong> nie udało się pobrać danych spot (np. brak połączenia / limit). Pokazuję dane przykładowe, a UI działa normalnie.
+    </div>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Złoto (XAU)</h2>
+        <p class="price" id="goldPrice">—</p>
+        <div class="meta">
+          <span class="delta" id="goldDelta">—</span>
+          <span>Aktualizacja: <span id="goldUpdated">—</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Srebro (XAG)</h2>
+        <p class="price" id="silverPrice">—</p>
+        <div class="meta">
+          <span class="delta" id="silverDelta">—</span>
+          <span>Aktualizacja: <span id="silverUpdated">—</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Gold/Silver Ratio</h2>
+        <p class="price" id="ratioValue">—</p>
+        <div class="meta">
+          <span class="delta" id="ratioDelta">—</span>
+          <span>FX USD/PLN: <span id="fxRate">—</span></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="charts">
+      <div class="chart-card">
+        <header>
+          <div class="chart-title">Wykres złota</div>
+          <div class="badge">Zakres: <span id="rangeLabelGold">—</span></div>
+        </header>
+        <canvas id="goldChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <header>
+          <div class="chart-title">Wykres srebra</div>
+          <div class="badge">Zakres: <span id="rangeLabelSilver">—</span></div>
+        </header>
+        <canvas id="silverChart"></canvas>
+      </div>
+    </section>
+
+    <section class="notes">
+      <h3>Podsumowanie dnia</h3>
+      <p id="summaryText">—</p>
+      <div class="small" id="summaryFoot">—</div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // ====== Ustawienia ======
+  const TZ = "Europe/Warsaw";
+  const SCHEDULED_HOURS = [8, 21]; // 08:00 i 21:00 czasu polskiego
+  const AUTO_TICK_MS = 30_000;
+
+  // Źródła danych (działające w przeglądarce z CORS)
+  const API = {
+    metals: {
+      goldSpot: "https://api.gold-api.com/price/XAU",
+      silverSpot: "https://api.gold-api.com/price/XAG"
+    },
+    fx: {
+      usdpln: "https://api.frankfurter.dev/v1/latest?base=USD&symbols=PLN"
+    }
+  };
+
+  // localStorage: snapshoty dziennie do porównania "dzisiaj vs wczoraj"
+  const STORAGE_KEY = "metalReportSnapshots_v1";
+
+  // ====== Stan ======
+  const state = {
+    currency: "USD",
+    range: "1D",
+    fx: { usdpln: null, updatedAt: null },
+    spot: {
+      gold: null, silver: null,
+      updatedAt: null,
+      source: "gold-api.com",
+      demo: false
+    },
+    history: {
+      gold: [], silver: []
+    },
+    lastAutoRefreshKey: null
+  };
+
+  // ====== UI refs ======
+  const el = {
+    headerSub: document.getElementById("headerSub"),
+    statusDot: document.getElementById("statusDot"),
+    statusText: document.getElementById("statusText"),
+    nextRefresh: document.getElementById("nextRefresh"),
+    demoBanner: document.getElementById("demoBanner"),
+
+    curUSD: document.getElementById("curUSD"),
+    curPLN: document.getElementById("curPLN"),
+
+    goldPrice: document.getElementById("goldPrice"),
+    silverPrice: document.getElementById("silverPrice"),
+    ratioValue: document.getElementById("ratioValue"),
+
+    goldDelta: document.getElementById("goldDelta"),
+    silverDelta: document.getElementById("silverDelta"),
+    ratioDelta: document.getElementById("ratioDelta"),
+
+    goldUpdated: document.getElementById("goldUpdated"),
+    silverUpdated: document.getElementById("silverUpdated"),
+    fxRate: document.getElementById("fxRate"),
+
+    rangeLabelGold: document.getElementById("rangeLabelGold"),
+    rangeLabelSilver: document.getElementById("rangeLabelSilver"),
+
+    refreshBtn: document.getElementById("refreshBtn"),
+    exportJsonBtn: document.getElementById("exportJsonBtn"),
+    exportCsvBtn: document.getElementById("exportCsvBtn"),
+    printBtn: document.getElementById("printBtn"),
+    summaryText: document.getElementById("summaryText"),
+    summaryFoot: document.getElementById("summaryFoot"),
+  };
+
+  // ====== Pomocnicze ======
+  function nowPL() { return new Date(); }
+
+  function fmtDateTime(d) {
+    return new Intl.DateTimeFormat("pl-PL", {
+      timeZone: TZ,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit"
+    }).format(d);
+  }
+
+  function fmtTime(d) {
+    return new Intl.DateTimeFormat("pl-PL", {
+      timeZone: TZ,
+      hour: "2-digit", minute: "2-digit"
+    }).format(d);
+  }
+
+  function fmtNumber(n, digits=2) {
+    if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+    return new Intl.NumberFormat("pl-PL", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    }).format(n);
+  }
+
+  function fmtMoney(n, cur) {
+    if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+    return new Intl.NumberFormat("pl-PL", {
+      style: "currency",
+      currency: cur,
+      maximumFractionDigits: 2
+    }).format(n);
+  }
+
+  function safeJsonParse(text) {
+    try { return JSON.parse(text); } catch { return null; }
+  }
+
+  function setStatus(kind, text) {
+    el.statusText.textContent = text;
+    el.statusDot.classList.remove("warn","bad");
+    if (kind === "ok") {
+      el.statusDot.style.background = "var(--good)";
+    } else if (kind === "warn") {
+      el.statusDot.classList.add("warn");
+    } else {
+      el.statusDot.classList.add("bad");
+    }
+  }
+
+  function showDemoBanner(show) {
+    el.demoBanner.style.display = show ? "block" : "none";
+  }
+
+  // Klucz daty YYYY-MM-DD w TZ (Polska)
+  function plDateKey(d = new Date()) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit"
+    }).formatToParts(d);
+    const y = parts.find(p=>p.type==="year")?.value;
+    const m = parts.find(p=>p.type==="month")?.value;
+    const da = parts.find(p=>p.type==="day")?.value;
+    return `${y}-${m}-${da}`;
+  }
+
+  function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return plDateKey(d);
+  }
+
+  // ====== localStorage snapshots (dzisiaj vs wczoraj) ======
+  function readSnapshots() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const j = raw ? JSON.parse(raw) : {};
+      return (j && typeof j === "object") ? j : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeSnapshots(obj) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); } catch {}
+  }
+
+  function saveTodaySnapshot() {
+    if (!Number.isFinite(state.spot.gold) || !Number.isFinite(state.spot.silver)) return;
+
+    const snaps = readSnapshots();
+    const key = plDateKey(new Date());
+
+    snaps[key] = {
+      ts: new Date().toISOString(),
+      goldUSD: state.spot.gold,
+      silverUSD: state.spot.silver,
+      fxUsdPln: Number.isFinite(state.fx.usdpln) ? state.fx.usdpln : null
+    };
+
+    // proste sprzątanie (zostaw max 40 dni)
+    const keys = Object.keys(snaps).sort().reverse();
+    const keep = new Set(keys.slice(0, 40));
+    for (const k of Object.keys(snaps)) {
+      if (!keep.has(k)) delete snaps[k];
+    }
+
+    writeSnapshots(snaps);
+  }
+
+  function getYesterdaySnapshot() {
+    const snaps = readSnapshots();
+    return snaps[yesterdayKey()] || null;
+  }
+
+  // ====== API: fetch helpers ======
+  async function fetchWithTimeout(url, ms=8000) {
+    const ctrl = new AbortController();
+    const id = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+      const t = await r.text();
+      return { ok: r.ok, status: r.status, text: t };
+    } finally {
+      clearTimeout(id);
+    }
+  }
+
+  // Parsuje zarówno gold-api (JSON z price), jak i ewentualne tablice
+  function parseMetalsLiveSpot(text) {
+    const j = safeJsonParse(text);
+    if (!j) return null;
+
+    // gold-api.com: { name, price, symbol, updatedAt, ... }
+    if (typeof j === "object" && j !== null && Number.isFinite(j.price)) {
+      const ts = j.updatedAt ? Date.parse(j.updatedAt) : Date.now();
+      return { ts, price: j.price, series: null };
+    }
+
+    // metals.live: [ts, price] albo [[ts, price], ...]
+    if (Array.isArray(j) && j.length === 2 && typeof j[0] === "number" && typeof j[1] === "number") {
+      return { ts: j[0] * 1000, price: j[1], series: [j] };
+    }
+
+    if (Array.isArray(j) && Array.isArray(j[0])) {
+      const last = j[j.length - 1];
+      if (Array.isArray(last) && typeof last[0] === "number" && typeof last[1] === "number") {
+        return { ts: last[0] * 1000, price: last[1], series: j };
+      }
+    }
+
+    return null;
+  }
+
+  async function getSpotFromAPI() {
+    const out = {
+      gold: null, silver: null,
+      updatedAt: null,
+      source: "gold-api.com",
+      demo: false
+    };
+
+    try {
+      const [g, s] = await Promise.all([
+        fetchWithTimeout(API.metals.goldSpot),
+        fetchWithTimeout(API.metals.silverSpot)
+      ]);
+
+      const gp = g.ok ? parseMetalsLiveSpot(g.text) : null;
+      const sp = s.ok ? parseMetalsLiveSpot(s.text) : null;
+
+      if (gp?.price && sp?.price) {
+        out.gold = gp.price;
+        out.silver = sp.price;
+        out.updatedAt = new Date(Math.max(gp.ts || Date.now(), sp.ts || Date.now()));
+        return out;
+      }
+      throw new Error("Brak danych spot z API");
+    } catch {
+      // fallback demo
+      out.demo = true;
+      out.source = "DEMO";
+      const baseGold = 2050 + (Math.random() - 0.5) * 30;
+      const baseSilver = 24 + (Math.random() - 0.5) * 1.2;
+      out.gold = baseGold;
+      out.silver = baseSilver;
+      out.updatedAt = new Date();
+      return out;
+    }
+  }
+
+  async function getFxUsdPln() {
+    try {
+      const r = await fetchWithTimeout(API.fx.usdpln);
+      if (!r.ok) throw new Error("FX HTTP " + r.status);
+      const j = safeJsonParse(r.text);
+      const pln = j?.rates?.PLN;
+      if (!Number.isFinite(pln)) throw new Error("FX parse");
+      return { usdpln: pln, updatedAt: new Date() };
+    } catch {
+      return { usdpln: null, updatedAt: new Date() };
+    }
+  }
+
+  // ====== Historia (wykresy) – syntetyczna (bo gold-api nie daje historii) ======
+  function rangeToPoints(range) {
+    switch(range){
+      case "1D": return { points: 120, minutesStep: 12, label: "1 dzień" };
+      case "1W": return { points: 140, minutesStep: 72, label: "1 tydzień" };
+      case "1M": return { points: 160, minutesStep: 270, label: "1 miesiąc" };
+      case "1Y": return { points: 220, minutesStep: 2400, label: "1 rok" };
+      case "MAX": return { points: 260, minutesStep: 4800, label: "MAX" };
+      default: return { points: 120, minutesStep: 12, label: "1 dzień" };
+    }
+  }
+
+  function buildSyntheticHistory(currentPrice, range) {
+    const { points, minutesStep } = rangeToPoints(range);
+    const now = Date.now();
+    const data = [];
+    let v = currentPrice;
+    const drift = (Math.random()-0.5) * 0.0006;
+    for (let i = points-1; i >= 0; i--) {
+      const t = now - i * minutesStep * 60 * 1000;
+      const noise = (Math.random()-0.5) * 0.004;
+      v = v * (1 + drift + noise);
+      data.push({ t, v: Math.max(0.0001, v) });
+    }
+    data[data.length-1].v = currentPrice;
+    return data;
+  }
+
+  function computeDelta(nowValue, prevValue) {
+    if (!Number.isFinite(nowValue) || !Number.isFinite(prevValue) || prevValue === 0) {
+      return { abs: null, pct: null };
+    }
+    const abs = nowValue - prevValue;
+    const pct = (abs / prevValue) * 100;
+    return { abs, pct };
+  }
+
+  // ====== Wykresy ======
+  let goldChart = null;
+  let silverChart = null;
+
+  function makeChart(ctx, label, series) {
+    const labels = series.map(p => new Date(p.t));
+    const values = series.map(p => p.v);
+    return new Chart(ctx, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [{
+          label,
+          data: values,
+          tension: 0.25,
+          pointRadius: 0,
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: (items) => items?.[0]?.label ? fmtDateTime(new Date(items[0].label)) : "",
+              label: (item) => `${fmtMoney(item.parsed.y, state.currency)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: "rgba(255,255,255,.06)" },
+            ticks: {
+              color: "rgba(232,238,252,.65)",
+              maxTicksLimit: 6,
+              callback: (val, idx) => fmtTime(labels[idx])
+            }
+          },
+          y: {
+            grid: { color: "rgba(255,255,255,.06)" },
+            ticks: { color: "rgba(232,238,252,.65)" }
+          }
+        }
+      }
+    });
+  }
+
+  function updateChart(chart, series) {
+    chart.data.labels = series.map(p => new Date(p.t));
+    chart.data.datasets[0].data = series.map(p => p.v);
+    chart.update();
+  }
+
+  // ====== Render ======
+  function render() {
+    const { gold, silver, updatedAt, demo } = state.spot;
+
+    const fx = state.fx.usdpln;
+    const canPLN = Number.isFinite(fx);
+    if (state.currency === "PLN" && !canPLN) {
+      state.currency = "USD";
+      el.curUSD.classList.add("active");
+      el.curPLN.classList.remove("active");
+    }
+
+    const cur = state.currency;
+    const multNow = (cur === "PLN" && canPLN) ? fx : 1;
+
+    const goldNow = gold * multNow;
+    const silverNow = silver * multNow;
+
+    el.goldPrice.textContent = fmtMoney(goldNow, cur);
+    el.silverPrice.textContent = fmtMoney(silverNow, cur);
+
+    const ratioNow = (Number.isFinite(gold) && Number.isFinite(silver) && silver !== 0) ? (gold / silver) : null;
+    el.ratioValue.textContent = ratioNow ? fmtNumber(ratioNow, 2) : "—";
+
+    const ts = updatedAt ? fmtDateTime(updatedAt) : "—";
+    el.goldUpdated.textContent = ts;
+    el.silverUpdated.textContent = ts;
+
+    el.fxRate.textContent = Number.isFinite(fx) ? fmtNumber(fx, 4) : "—";
+
+    // Zakres label
+    const rangeLabel = rangeToPoints(state.range).label;
+    el.rangeLabelGold.textContent = rangeLabel;
+    el.rangeLabelSilver.textContent = rangeLabel;
+
+    // Delta: "dzisiaj vs wczoraj" z localStorage (po pierwszym dniu zacznie działać)
+    const y = getYesterdaySnapshot();
+    let dG = { abs:null, pct:null };
+    let dS = { abs:null, pct:null };
+    let dR = { abs:null, pct:null };
+
+    if (y && Number.isFinite(y.goldUSD) && Number.isFinite(y.silverUSD)) {
+      const yFx = Number.isFinite(y.fxUsdPln) ? y.fxUsdPln : null;
+      const multY = (cur === "PLN" && Number.isFinite(yFx)) ? yFx : 1;
+
+      const goldY = y.goldUSD * multY;
+      const silverY = y.silverUSD * multY;
+
+      dG = computeDelta(goldNow, goldY);
+      dS = computeDelta(silverNow, silverY);
+
+      const ratioY = (y.silverUSD !== 0) ? (y.goldUSD / y.silverUSD) : null;
+      dR = computeDelta(ratioNow, ratioY);
+    }
+
+    paintDelta(el.goldDelta, dG, cur);
+    paintDelta(el.silverDelta, dS, cur);
+    paintDelta(el.ratioDelta, dR, null, true);
+
+    // Nagłówek
+    el.headerSub.textContent = `Raport na dzień ${new Intl.DateTimeFormat("pl-PL", {
+      timeZone: TZ, year:"numeric", month:"long", day:"2-digit"
+    }).format(nowPL())} • strefa czasu: Polska`;
+
+    // Baner demo (tylko jeśli SPOT nie działa)
+    showDemoBanner(Boolean(demo));
+
+    // Status
+    if (demo) {
+      setStatus("warn", "Tryb DEMO (fallback) – brak danych spot z API.");
+    } else {
+      setStatus("ok", `Dane spot z ${state.spot.source}.`);
+    }
+
+    // Podsumowanie
+    el.summaryText.textContent = buildSummaryText({ dG, dS, dR, cur });
+    el.summaryFoot.textContent =
+      `Jeśli to Twoje pierwsze uruchomienie, porównanie „dzisiaj vs wczoraj” pojawi się od jutra (po zapisaniu wczorajszego snapshotu). Ostatnia aktualizacja: ${ts}.`;
+  }
+
+  function paintDelta(node, d, cur, isRatio=false) {
+    node.classList.remove("good","bad");
+    if (!Number.isFinite(d.abs) || !Number.isFinite(d.pct)) {
+      node.textContent = "Zmiana vs wczoraj: —";
+      return;
+    }
+    const sign = d.abs >= 0 ? "▲" : "▼";
+    const cls = d.abs >= 0 ? "good" : "bad";
+    node.classList.add(cls);
+
+    if (isRatio) {
+      node.innerHTML = `<span class="sign">${sign}</span> ${fmtNumber(d.abs, 2)} (${fmtNumber(d.pct, 2)}%)`;
+    } else {
+      node.innerHTML = `<span class="sign">${sign}</span> ${fmtMoney(d.abs, cur)} (${fmtNumber(d.pct, 2)}%)`;
+    }
+  }
+
+  function buildSummaryText({ dG, dS, dR, cur }) {
+    const parts = [];
+    parts.push(`Złoto ${dirWord(dG)}, a srebro ${dirWord(dS)} vs wczoraj.`);
+
+    if (Number.isFinite(dR?.abs) && Number.isFinite(dR?.pct)) {
+      parts.push(dR.abs >= 0
+        ? `Ratio wzrosło — złoto względnie silniejsze od srebra.`
+        : `Ratio spadło — srebro względnie silniejsze od złota.`
+      );
+    }
+
+    const gAbs = Number.isFinite(dG?.abs) ? fmtMoney(dG.abs, cur) : "—";
+    const sAbs = Number.isFinite(dS?.abs) ? fmtMoney(dS.abs, cur) : "—";
+    parts.push(`Zmiany: złoto ${gAbs}, srebro ${sAbs}.`);
+
+    return parts.join(" ");
+  }
+
+  function dirWord(d) {
+    if (!Number.isFinite(d?.abs)) return "bez danych";
+    if (Math.abs(d.abs) < 1e-9) return "bez zmian";
+    return d.abs > 0 ? "rosło" : "spadało";
+  }
+
+  // ====== Harmonogram 08:00 i 21:00 ======
+  function nextScheduledRefresh() {
+    const now = nowPL();
+    const candidates = [];
+
+    for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+      for (const h of SCHEDULED_HOURS) {
+        const c = makeDateInTZ(now, dayOffset, h, 0);
+        candidates.push(c);
+      }
+    }
+
+    const future = candidates
+      .map(d => ({ d, t: d.getTime() }))
+      .filter(x => x.t > Date.now() + 5_000)
+      .sort((a,b)=>a.t-b.t)[0];
+
+    return future?.d ?? null;
+  }
+
+  function makeDateInTZ(baseDate, dayOffset, hour, minute) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit"
+    }).formatToParts(baseDate);
+
+    const y = parts.find(p=>p.type==="year")?.value;
+    const m = parts.find(p=>p.type==="month")?.value;
+    const d = parts.find(p=>p.type==="day")?.value;
+
+    const temp = new Date(`${y}-${m}-${d}T00:00:00Z`);
+    temp.setUTCDate(temp.getUTCDate() + dayOffset);
+
+    const y2 = temp.getUTCFullYear();
+    const m2 = String(temp.getUTCMonth()+1).padStart(2,"0");
+    const d2 = String(temp.getUTCDate()).padStart(2,"0");
+
+    const tzMs = zonedTimeToUtcMs(y2, Number(m2), Number(d2), hour, minute);
+    return new Date(tzMs);
+  }
+
+  function zonedTimeToUtcMs(y, m, d, hh, mm) {
+    let guess = Date.UTC(y, m-1, d, hh, mm, 0);
+    for (let i=0;i<5;i++){
+      const shown = new Intl.DateTimeFormat("en-CA", {
+        timeZone: TZ,
+        year:"numeric", month:"2-digit", day:"2-digit",
+        hour:"2-digit", minute:"2-digit", hour12:false
+      }).format(new Date(guess));
+      const [datePart, timePart] = shown.split(",").map(s=>s.trim());
+      const [yy, mo, da] = datePart.split("-").map(Number);
+      const [H, M] = timePart.split(":").map(Number);
+      const diffMinutes = ((yy-y)*525600 + (mo-m)*43200 + (da-d)*1440 + (H-hh)*60 + (M-mm));
+      if (diffMinutes === 0) return guess;
+      guess -= diffMinutes * 60_000;
+    }
+    return guess;
+  }
+
+  function updateNextRefreshLabel() {
+    const next = nextScheduledRefresh();
+    el.nextRefresh.textContent = next ? fmtDateTime(next) : "—";
+  }
+
+  function autoRefreshTick() {
+    updateNextRefreshLabel();
+
+    const next = nextScheduledRefresh();
+    if (!next) return;
+
+    const now = Date.now();
+    const diff = Math.abs(next.getTime() - now);
+    if (diff <= 30_000) {
+      const key = new Intl.DateTimeFormat("pl-PL", {
+        timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit",
+        hour:"2-digit", minute:"2-digit"
+      }).format(next);
+
+      if (state.lastAutoRefreshKey !== key) {
+        state.lastAutoRefreshKey = key;
+        refreshAll(true);
+      }
+    }
+  }
+
+  // ====== Refresh + pipeline ======
+  async function refreshAll(isAuto=false) {
+    try {
+      setStatus("warn", isAuto ? "Automatyczne odświeżanie…" : "Odświeżanie…");
+      showDemoBanner(false);
+
+      state.fx = await getFxUsdPln();
+      state.spot = await getSpotFromAPI();
+
+      // Zapisz snapshot dzisiejszy do porównań (jeśli spot realny)
+      if (!state.spot.demo) saveTodaySnapshot();
+
+      // Historia wykresów (syntetyczna, oparta o aktualne ceny)
+      const fx = state.fx.usdpln;
+      const cur = state.currency;
+      const mult = (cur === "PLN" && Number.isFinite(fx)) ? fx : 1;
+
+      state.history.gold = buildSyntheticHistory(state.spot.gold * mult, state.range);
+      state.history.silver = buildSyntheticHistory(state.spot.silver * mult, state.range);
+
+      if (!goldChart) {
+        goldChart = makeChart(document.getElementById("goldChart"), "Złoto", state.history.gold);
+        silverChart = makeChart(document.getElementById("silverChart"), "Srebro", state.history.silver);
+      } else {
+        updateChart(goldChart, state.history.gold);
+        updateChart(silverChart, state.history.silver);
+      }
+
+      render();
+      updateNextRefreshLabel();
+    } catch {
+      state.spot.demo = true;
+      setStatus("bad", "Błąd odświeżania – pokazuję DEMO.");
+      showDemoBanner(true);
+      render();
+    }
+  }
+
+  // ====== Eksporty ======
+  function download(filename, text, mime="text/plain") {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function buildSnapshot() {
+    const cur = state.currency;
+    const fx = state.fx.usdpln;
+    const mult = (cur === "PLN" && Number.isFinite(fx)) ? fx : 1;
+
+    const goldCur = state.spot.gold * mult;
+    const silverCur = state.spot.silver * mult;
+    const ratio = (state.spot.silver !== 0) ? state.spot.gold / state.spot.silver : null;
+
+    return {
+      generatedAt: fmtDateTime(new Date()),
+      timeZone: TZ,
+      currency: cur,
+      fxUsdPln: Number.isFinite(fx) ? fx : null,
+      source: state.spot.source,
+      demo: Boolean(state.spot.demo),
+      range: state.range,
+      gold: { symbol:"XAU", spot: goldCur },
+      silver: { symbol:"XAG", spot: silverCur },
+      ratio: ratio
+    };
+  }
+
+  function snapshotToCsv(s) {
+    const rows = [
+      ["generatedAt", s.generatedAt],
+      ["timeZone", s.timeZone],
+      ["currency", s.currency],
+      ["fxUsdPln", s.fxUsdPln ?? ""],
+      ["source", s.source],
+      ["demo", String(s.demo)],
+      ["range", s.range],
+      ["gold_symbol", s.gold.symbol],
+      ["gold_spot", s.gold.spot],
+      ["silver_symbol", s.silver.symbol],
+      ["silver_spot", s.silver.spot],
+      ["gold_silver_ratio", s.ratio ?? ""]
+    ];
+    return rows.map(r => r.map(x => `"${String(x).replaceAll('"','""')}"`).join(",")).join("\n");
+  }
+
+  // ====== Handlery UI ======
+  el.curUSD.addEventListener("click", async () => {
+    state.currency = "USD";
+    el.curUSD.classList.add("active");
+    el.curPLN.classList.remove("active");
+    await refreshAll(false);
+  });
+
+  el.curPLN.addEventListener("click", async () => {
+    state.currency = "PLN";
+    el.curPLN.classList.add("active");
+    el.curUSD.classList.remove("active");
+    await refreshAll(false);
+  });
+
+  document.querySelectorAll(".range").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      document.querySelectorAll(".range").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.range = btn.dataset.range;
+      await refreshAll(false);
+    });
+  });
+
+  el.refreshBtn.addEventListener("click", () => refreshAll(false));
+  el.printBtn.addEventListener("click", () => window.print());
+
+  el.exportJsonBtn.addEventListener("click", () => {
+    const snap = buildSnapshot();
+    download(`raport-metale_${new Date().toISOString().slice(0,10)}_${state.currency}.json`,
+      JSON.stringify(snap, null, 2),
+      "application/json"
+    );
+  });
+
+  el.exportCsvBtn.addEventListener("click", () => {
+    const snap = buildSnapshot();
+    download(`raport-metale_${new Date().toISOString().slice(0,10)}_${state.currency}.csv`,
+      snapshotToCsv(snap),
+      "text/csv"
+    );
+  });
+
+  // ====== Start ======
+  (async function init(){
+    updateNextRefreshLabel();
+    await refreshAll(false);
+    setInterval(autoRefreshTick, AUTO_TICK_MS);
+  })();
+
+})();
+</script>
+</body>
+</html>
